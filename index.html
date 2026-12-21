@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Argon - Painel de Pedidos</title>
+  <link rel="stylesheet" href="css/style.css?v=1">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2 30 28H2Z' fill='none' stroke='%2322d3ee' stroke-width='3'/></svg>">
+</head>
+<body class="intro-lock">
+  <!-- Tela de Abertura / Carregamento / Login ARGON -->
+  <div class="intro-overlay" id="introOverlay" role="dialog" aria-label="Argon - Painel de Pedidos">
+    <div class="intro-grid"></div>
+    <div class="intro-orb o1"></div>
+    <div class="intro-orb o2"></div>
+    <div class="intro-stage" id="introStage">
+      <div class="intro-hero">
+        <div class="intro-logo-wrap">
+          <div class="intro-ring"></div>
+          <div class="intro-ring r2"></div>
+          <svg viewBox="0 0 32 32" class="intro-mark" aria-hidden="true">
+            <defs>
+              <linearGradient id="introLg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#22d3ee"/>
+                <stop offset="0.55" stop-color="#818cf8"/>
+                <stop offset="1" stop-color="#c084fc"/>
+              </linearGradient>
+            </defs>
+            <path class="intro-tri" pathLength="100" d="M16 3 29 28H3Z" fill="none" stroke="url(#introLg)" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>
+            <circle class="intro-core" cx="16" cy="19" r="3" fill="url(#introLg)"/>
+          </svg>
+        </div>
+        <div class="intro-title">ARGON</div>
+        <div class="intro-divider"></div>
+        <div class="intro-sub">Painel de Pedidos</div>
+      </div>
+
+      <!-- Card de Login (somente Nome) -->
+      <div class="login-panel" id="loginPanel" style="display:none">
+        <div class="login-card">
+          <div class="login-head">
+            <span class="login-pill">Acesso Restrito · Pedidos Indústrias</span>
+            <h2>Argon - Painel de Pedidos</h2>
+            <p>Informe seu nome de login para carregar os pedidos</p>
+          </div>
+          <form id="loginForm" autocomplete="on">
+            <div class="login-field">
+              <label for="loginNome">Nome de Login</label>
+              <input type="text" id="loginNome" name="username" placeholder="Digite seu login..." autocomplete="username" required>
+            </div>
+            <div class="login-err" id="loginErr" style="display:none"></div>
+            <button type="submit" class="btn-login" id="btnLoginSubmit">
+              <span class="btn-login-txt">Entrar no Painel</span>
+              <span class="btn-login-arr">→</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Barra de carregamento (mesmo ritmo do Argon) -->
+      <div class="intro-foot" id="introFoot">
+        <div class="intro-loader" id="introLoader">
+          <div class="intro-bar"><span class="intro-bar-fill" id="introBarFill"></span></div>
+          <div class="intro-status" id="introStatus">Inicializando painel de pedidos...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <noscript><style>.intro-overlay{display:none!important}body.intro-lock{overflow:auto!important}</style></noscript>
+
+  <div class="bg-grid"></div>
+  <div class="bg-glow g1"></div>
+  <div class="bg-glow g2"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand" id="brandHome" title="Voltar aos Pedidos">
+      <svg viewBox="0 0 32 32" class="brand-mark">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#22d3ee"/>
+            <stop offset="1" stop-color="#a78bfa"/>
+          </linearGradient>
+        </defs>
+        <path d="M16 3 29 28H3Z" fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linejoin="round"/>
+        <circle cx="16" cy="19" r="3" fill="url(#lg)"/>
+      </svg>
+      <div>
+        <div class="brand-name">ARGON</div>
+        <div class="brand-sub">Painel de Pedidos</div>
+      </div>
+    </div>
+
+    <div class="user-card" id="userCard" style="display:none">
+      <div class="user-card-top">
+        <span class="user-role-badge" id="userRoleBadge">Usuário</span>
+        <button type="button" class="btn-logout-mini" id="btnLogout" title="Sair da conta">⎋ Sair</button>
+      </div>
+      <div class="user-card-name" id="userCardName">—</div>
+      <div class="user-card-sub" id="userCardSub">—</div>
+    </div>
+
+    <nav class="nav" id="mainNav">
+      <a href="#pedidos" class="nav-item active" data-page="pedidos">
+        <span class="ico">◈</span>
+        <span>Pedidos</span>
+        <span class="nav-count" id="navCountPedidos">0</span>
+      </a>
+      <a href="#unidades" class="nav-item" data-page="unidades">
+        <span class="ico">⚠</span>
+        <span>Produtos em UN</span>
+        <span class="nav-count warn" id="navCountUn">0</span>
+      </a>
+      <a href="#usuarios" class="nav-item nav-admin" data-page="usuarios" id="navUsuarios" style="display:none">
+        <span class="ico">⚙</span>
+        <span>Gerenciar Logins</span>
+      </a>
+    </nav>
+
+    <div class="side-foot">
+      <div class="status"><span class="pulse"></span> Base atualizada em</div>
+      <div class="status-time" id="geradoEm">—</div>
+      <div class="cloud-pill" id="cloudPill">● Nuvem</div>
+      <button type="button" class="btn-update" id="btnRecarregar"><span class="spin">⟳</span> Recarregar painel</button>
+    </div>
+  </aside>
+
+  <!-- Conteúdo Principal -->
+  <main class="main">
+    <header class="topbar">
+      <div class="top-left">
+        <button type="button" class="btn-menu" id="btnMenu" title="Menu">☰</button>
+        <div>
+          <h1 id="pageTitle">Argon - Painel de Pedidos</h1>
+          <p id="pageSub" class="muted">Selecione um pedido abaixo para consultar os produtos, valores e quantidades</p>
+        </div>
+      </div>
+      <div class="top-right">
+        <button type="button" class="chip chip-online" id="btnShare" title="Copiar link do painel"><span class="pulse"></span> Copiar link</button>
+        <button type="button" class="chip chip-logout" id="btnTopLogout" title="Sair">⎋ Sair</button>
+        <div class="clock" id="clock">--:--</div>
+      </div>
+    </header>
+
+    <!-- ================= PÁGINA: PEDIDOS ================= -->
+    <section class="page active" id="pg-pedidos">
+      <div class="kpis" id="kpiPedidos"></div>
+
+      <!-- Barra de busca e filtros -->
+      <div class="filter-bar" id="pedidosFilterBar">
+        <div class="fb-left">
+          <input type="search" id="buscaPedidos" class="search" placeholder="Buscar por nº do pedido, indústria ou produto...">
+          <select id="filtroIndustria" class="select">
+            <option value="">Todas as indústrias</option>
+          </select>
+        </div>
+        <div class="fb-right">
+          <button type="button" class="toggle-chip" id="btnFiltroUn" title="Mostrar somente pedidos que tenham itens em UN">
+            <span class="dot"></span> ⚠ Somente com Atenção (UN)
+          </button>
+        </div>
+      </div>
+
+      <!-- Grade de Botões de Pedidos -->
+      <div class="pedidos-section" id="pedidosListaWrap">
+        <div class="section-head">
+          <h2>Pedidos das Indústrias</h2>
+          <span class="tag" id="tagQtdPedidos">0 pedidos</span>
+        </div>
+        <div class="pedidos-grid" id="pedidosGrid"></div>
+      </div>
+
+      <!-- Detalhe do Pedido Selecionado -->
+      <div class="pedido-detalhe" id="pedidoDetalheWrap" style="display:none">
+        <div class="det-topbar">
+          <button type="button" class="btn-voltar" id="btnVoltarPedidos">← Todos os Pedidos</button>
+          <div class="det-switcher" id="detSwitcher"></div>
+        </div>
+
+        <div class="det-hero card">
+          <div class="det-hero-left">
+            <div class="det-logo-wrap" id="detLogoWrap"></div>
+            <div>
+              <div class="det-kicker">PEDIDO SELECIONADO</div>
+              <h2 class="det-title" id="detTitulo">Pedido Nº —</h2>
+              <div class="det-sub">
+                <span class="det-ind-name" id="detIndustria">—</span>
+                <span class="det-sep">·</span>
+                <span class="muted" id="detArquivo">—</span>
+              </div>
+            </div>
+          </div>
+          <div class="det-metrics" id="detMetrics"></div>
+        </div>
+
+        <!-- Banner de Atenção quando houver produto em UN -->
+        <div class="alerta-un-banner" id="detAlertaUn" style="display:none">
+          <div class="alerta-un-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none">
+              <path d="M12 3L22 20H2L12 3Z" fill="rgba(251,191,36,.22)" stroke="#fbbf24" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M12 9V14" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="12" cy="17.2" r="1.2" fill="#fbbf24"/>
+            </svg>
+          </div>
+          <div class="alerta-un-txt">
+            <strong>Atenção! Pedido contém produto(s) em Unidade (UN)</strong>
+            <span id="detAlertaUnMsg">Os itens sinalizados com triângulo amarelo abaixo estão configurados como UN.</span>
+          </div>
+          <button type="button" class="btn-alerta-filtro" id="btnVerSoUnDet">Filtrar itens UN</button>
+        </div>
+
+        <!-- Tabela de Itens do Pedido -->
+        <div class="card det-table-card">
+          <div class="card-h">
+            <div>
+              <h3>Itens do Pedido</h3>
+              <p class="muted" style="font-size:12px;margin-top:2px">Código, descrição (catálogo), valor unitário/caixa e quantidade</p>
+            </div>
+            <div class="det-table-tools">
+              <input type="search" id="buscaItensPedido" class="search search-sm" placeholder="Filtrar código ou descrição...">
+              <button type="button" class="btn-mini-un" id="btnIrUnidades">⚠ Configurar códigos UN</button>
+            </div>
+          </div>
+          <div class="table-wrap" id="tbPedidoItens"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PÁGINA: PRODUTOS EM UN ================= -->
+    <section class="page" id="pg-unidades">
+      <div class="grid">
+        <div class="card span-5">
+          <div class="card-h">
+            <h3>Definir Produto em Unidade (UN)</h3>
+            <span class="badge warn">⚠ Atenção nos Pedidos</span>
+          </div>
+          <p class="muted" style="font-size:12.5px;margin-bottom:14px;line-height:1.5">
+            Adicione aqui os códigos de produtos cujo valor na planilha vem em <b>Unidade (UN)</b> em vez de caixa.
+            Todos os pedidos com esses códigos serão marcados automaticamente com o <b>triângulo de advertência em amarelo</b>.
+          </p>
+
+          <form id="formUnidade" class="adm-form">
+            <div class="adm-row">
+              <label for="unBuscaCatalogo">Pesquisar no catálogo (código ou descrição)</label>
+              <div class="cat-search-box">
+                <input type="text" id="unBuscaCatalogo" class="search" placeholder="Ex: 2275 ou SARDINHA..." autocomplete="off">
+                <div class="cat-drop" id="unCatDrop"></div>
+              </div>
+            </div>
+
+            <div class="adm-row">
+              <label for="unCodigo">Código do Produto (ou vários separados por vírgula / linha)</label>
+              <textarea id="unCodigo" class="search un-textarea" rows="2" placeholder="Ex: 2275 ou 2275, 3584, 4556" required></textarea>
+            </div>
+
+            <div class="adm-row">
+              <label for="unDesc">Descrição (preenchida automaticamente pelo catálogo)</label>
+              <input type="text" id="unDesc" class="search" placeholder="Será buscada automaticamente em INPUT - PRODUTOS">
+            </div>
+
+            <div class="adm-row-2">
+              <div class="adm-row">
+                <label for="unFator">Fator de Conversão (opcional / futuro)</label>
+                <input type="number" id="unFator" class="search" step="any" min="0" placeholder="Ex: 12 (un/cx)">
+              </div>
+              <div class="adm-row">
+                <label for="unObs">Observação (opcional)</label>
+                <input type="text" id="unObs" class="search" placeholder="Ex: Preço por unidade">
+              </div>
+            </div>
+
+            <div class="adm-err" id="unErr" style="display:none"></div>
+
+            <div class="adm-actions">
+              <button type="submit" class="btn-admin-save" id="btnSalvarUn">⚠ Marcar como Unidade (UN)</button>
+              <button type="button" class="btn-admin-cancel" id="btnLimparUn">Limpar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card span-7">
+          <div class="card-h">
+            <div>
+              <h3>Códigos Cadastrados como UN</h3>
+              <p class="muted" style="font-size:12px;margin-top:2px">Estes produtos disparam o alerta amarelo nos pedidos</p>
+            </div>
+            <div class="inline-filters">
+              <input type="search" id="buscaListaUn" class="search search-sm" placeholder="Buscar na lista...">
+              <span class="tag" id="tagTotalUn">0 códigos</span>
+            </div>
+          </div>
+          <div class="table-wrap" id="tbUnidades"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PÁGINA: GERENCIAR LOGINS (SÓ ADM) ================= -->
+    <section class="page" id="pg-usuarios">
+      <div class="sync-notice" id="syncNotice" style="display:none">
+        <div>
+          <strong>Modo local ativo neste navegador</strong>
+          <p>Para que os logins criados por você funcionem em qualquer celular ou computador, execute 1 única vez o SQL de configuração no Supabase Dashboard (SQL Editor).</p>
+        </div>
+        <button type="button" class="btn-copy-sql" id="btnCopiarSql">ℹ Ver onde está o SQL</button>
+      </div>
+
+      <div class="grid">
+        <div class="card span-5">
+          <div class="card-h">
+            <h3 id="admFormTitle">Criar Novo Login</h3>
+            <span class="badge violet">Exclusivo ADM · MatheusVilar</span>
+          </div>
+          <p class="muted" style="font-size:12.5px;margin-bottom:14px;line-height:1.5">
+            O acesso ao painel é feito apenas digitando o <b>Nome de Login</b>. Todos os usuários autorizados podem visualizar todos os pedidos; somente você (<b>MatheusVilar</b>) gerencia quem tem acesso.
+          </p>
+
+          <form id="formUsuario" class="adm-form">
+            <input type="hidden" id="usrEditId">
+            <div class="adm-row">
+              <label for="usrLogin">Nome de Login *</label>
+              <input type="text" id="usrLogin" class="search" placeholder="Ex: JoaoSilva" required autocomplete="off">
+            </div>
+            <div class="adm-row">
+              <label for="usrNome">Nome / Identificação (opcional)</label>
+              <input type="text" id="usrNome" class="search" placeholder="Ex: João Silva - Compras" autocomplete="off">
+            </div>
+            <div class="adm-toggles">
+              <label class="adm-chk">
+                <input type="checkbox" id="usrAtivo" checked>
+                <span><b>Login ativo</b> — desmarque para bloquear temporariamente sem excluir</span>
+              </label>
+            </div>
+            <div class="adm-err" id="usrErr" style="display:none"></div>
+            <div class="adm-actions">
+              <button type="submit" class="btn-admin-save" id="btnSalvarUsr">Criar Login</button>
+              <button type="button" class="btn-admin-cancel" id="btnCancelarUsr" style="display:none">Cancelar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card span-7">
+          <div class="card-h">
+            <div>
+              <h3>Logins Autorizados</h3>
+              <p class="muted" style="font-size:12px;margin-top:2px">Gerencie quem pode acessar o Argon - Painel de Pedidos</p>
+            </div>
+            <span class="tag" id="tagTotalUsuarios">1 usuário</span>
+          </div>
+          <div class="table-wrap" id="tbUsuarios"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="lib/supabase.min.js"></script>
+  <script src="js/supabase-config.js?v=1"></script>
+  <script src="data/pedidos.js?v=1"></script>
+  <script src="js/app.js?v=1"></script>
+</body>
+</html>
