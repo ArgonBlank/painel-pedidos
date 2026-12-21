@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Argon - Painel de Pedidos</title>
-  <link rel="stylesheet" href="css/style.css?v=1">
+  <link rel="stylesheet" href="css/style.css?v=2">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2 30 28H2Z' fill='none' stroke='%2322d3ee' stroke-width='3'/></svg>">
 </head>
 <body class="intro-lock">
@@ -121,7 +121,12 @@
       <div class="status"><span class="pulse"></span> Base atualizada em</div>
       <div class="status-time" id="geradoEm">—</div>
       <div class="cloud-pill" id="cloudPill">● Nuvem</div>
-      <button type="button" class="btn-update" id="btnRecarregar"><span class="spin">⟳</span> Recarregar painel</button>
+      <div class="side-btn-row">
+        <button type="button" class="btn-update" id="btnAtualizarPlanilhas" title="Ler planilhas da pasta PEDIDOS INDUSTRIAS e atualizar na nuvem"><span class="spin">⟳</span> Atualizar Planilhas</button>
+        <button type="button" class="btn-folder-pick" id="btnTrocarPasta" title="Escolher / trocar a pasta PEDIDOS INDUSTRIAS">📁</button>
+      </div>
+      <button type="button" class="btn-sync-cloud" id="btnRecarregar">☁ Sincronizar da Nuvem</button>
+      <input type="file" id="inpPastaFallback" webkitdirectory directory multiple accept=".xlsx" style="display:none">
     </div>
   </aside>
 
@@ -136,6 +141,7 @@
         </div>
       </div>
       <div class="top-right">
+        <button type="button" class="chip chip-atualizar" id="btnTopAtualizar" title="Atualizar pedidos direto das planilhas da pasta"><span class="spin">⟳</span> Atualizar Planilhas</button>
         <button type="button" class="chip chip-online" id="btnShare" title="Copiar link do painel"><span class="pulse"></span> Copiar link</button>
         <button type="button" class="chip chip-logout" id="btnTopLogout" title="Sair">⎋ Sair</button>
         <div class="clock" id="clock">--:--</div>
@@ -355,8 +361,9 @@
   <div class="toast" id="toast"></div>
 
   <script src="lib/supabase.min.js"></script>
-  <script src="js/supabase-config.js?v=1"></script>
-  <script src="data/pedidos.js?v=1"></script>
-  <script src="js/app.js?v=1"></script>
+  <script src="js/supabase-config.js?v=2"></script>
+  <script src="js/xlsx-reader.js?v=2"></script>
+  <script src="data/pedidos.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>
