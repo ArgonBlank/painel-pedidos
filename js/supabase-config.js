@@ -1,0 +1,1 @@
+window.ARGON_SUPABASE = { url: 'https://ljcjhqhwsagnihxkcujt.supabase.co', anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxqY2pocWh3c2FnbmloeGtjdWp0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNzkzMDksImV4cCI6MjExMTk1NTMwOX0.C017F_fD2yrIZQZWD2_vVpo_YzKiw7mOq_oO7oc2_-I' };
