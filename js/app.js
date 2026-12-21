@@ -165,18 +165,176 @@ async function apiLogin(loginInput) {
 }
 
 async function apiCarregarBaseNuvem() {
-  if (!SB || !CLOUD_READY || !SESSION) return;
+  if (!SB || !CLOUD_READY || !SESSION) return false;
   try {
     const { data, error } = await SB.rpc('pedidos_get_base', { p_login: SESSION.login });
     if (!error && data && Array.isArray(data.pedidos) && data.pedidos.length > 0) {
-      // Usa a base mais recente entre pedidos.js e Supabase
       const isoLocal = DATA.geradoIso || '';
       const isoCloud = data.geradoIso || '';
-      if (isoCloud > isoLocal || !DATA.pedidos || DATA.pedidos.length === 0) {
-        DATA = data;
+      if (isoCloud >= isoLocal || !DATA.pedidos || DATA.pedidos.length === 0) {
+        const catExistente = DATA.catalogo || {};
+        const catNovo = data.catalogo && Object.keys(data.catalogo).length ? Object.assign({}, catExistente, data.catalogo) : catExistente;
+        DATA = Object.assign({}, data, { catalogo: catNovo });
+        return true;
       }
     }
   } catch {}
+  return false;
+}
+
+async function apiSalvarBaseNuvem(novoData) {
+  if (!SB || !CLOUD_READY || !SESSION) return { ok: false, motivo: 'offline' };
+  // Envia pedidos completos + metadados (sem reenviar os 8.871 itens do catálogo inteiro para ficar instantâneo)
+  const payloadLeve = {
+    versao: novoData.versao || 1,
+    geradoEm: novoData.geradoEm,
+    geradoIso: novoData.geradoIso,
+    totalPedidos: (novoData.pedidos || []).length,
+    totalProdutosCatalogo: Object.keys(novoData.catalogo || {}).length,
+    atualizadoPor: SESSION.login,
+    pedidos: novoData.pedidos || []
+  };
+  const { error } = await SB.rpc('pedidos_salvar_base', {
+    p_login: SESSION.login,
+    p_payload: payloadLeve
+  });
+  if (error) {
+    if (isRpcMissingError(error)) return { ok: false, motivo: 'rpc_missing' };
+    throw new Error(error.message || 'Erro ao gravar na nuvem.');
+  }
+  return { ok: true };
+}
+
+/* ---------------- Pasta Memorizada (IndexedDB + File System Access API) ---------------- */
+function openFsDb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error('Sem IndexedDB'));
+    const req = indexedDB.open('argon_pedidos_fs_v1', 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains('handles')) req.result.createObjectStore('handles');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function getSavedDirHandle() {
+  try {
+    const db = await openFsDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('handles', 'readonly');
+      const req = tx.objectStore('handles').get('pasta_pedidos');
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch { return null; }
+}
+
+async function saveDirHandle(handle) {
+  try {
+    const db = await openFsDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('handles', 'readwrite');
+      tx.objectStore('handles').put(handle, 'pasta_pedidos');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {}
+}
+
+async function garantirPermissaoPasta(handle) {
+  if (!handle || !handle.queryPermission) return false;
+  const q = await handle.queryPermission({ mode: 'read' });
+  if (q === 'granted') return true;
+  const r = await handle.requestPermission({ mode: 'read' });
+  return r === 'granted';
+}
+
+async function lerArquivosDaPastaHandle(dirHandle) {
+  const lista = [];
+  for await (const entry of dirHandle.values()) {
+    if (entry.kind === 'file' && /\.xlsx$/i.test(entry.name) && !entry.name.startsWith('~$')) {
+      const file = await entry.getFile();
+      lista.push(file);
+    }
+  }
+  return lista;
+}
+
+async function executarAtualizacaoPlanilhas(forcarTrocaPasta = false) {
+  if (!window.ARGON_XLSX) {
+    toast('Leitor de planilhas não carregado. Recarregue a página (F5).');
+    return;
+  }
+  const btns = [$('#btnAtualizarPlanilhas'), $('#btnTopAtualizar')].filter(Boolean);
+  const setLoading = on => btns.forEach(b => { b.disabled = on; b.classList.toggle('loading', on); });
+
+  try {
+    // 1. Navegador com suporte a pasta memorizada (Chrome / Edge)
+    if (typeof window.showDirectoryPicker === 'function') {
+      let dirHandle = forcarTrocaPasta ? null : await getSavedDirHandle();
+      if (dirHandle) {
+        const okPerm = await garantirPermissaoPasta(dirHandle).catch(() => false);
+        if (!okPerm) dirHandle = null;
+      }
+      if (!dirHandle) {
+        toast('Selecione a pasta <b>PEDIDOS INDUSTRIAS</b> (ficará memorizada para os próximos cliques!).', 5500);
+        dirHandle = await window.showDirectoryPicker({ id: 'argon-pedidos-dir', mode: 'read' });
+        await saveDirHandle(dirHandle);
+      }
+
+      setLoading(true);
+      const arquivos = await lerArquivosDaPastaHandle(dirHandle);
+      await finalizarImportacaoArquivos(arquivos, dirHandle.name);
+      return;
+    }
+
+    // 2. Fallback para navegadores sem showDirectoryPicker
+    const inp = $('#inpPastaFallback');
+    if (inp) {
+      inp.value = '';
+      inp.click();
+    } else {
+      toast('Seu navegador não suporta seleção direta de pasta. Use Chrome ou Edge.');
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return; // usuário cancelou janela
+    toast('Erro ao ler planilhas: ' + esc(err.message || err));
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function finalizarImportacaoArquivos(arquivos, nomePasta = '') {
+  if (!arquivos || !arquivos.length) {
+    toast('Nenhuma planilha <code>.xlsx</code> encontrada na pasta selecionada.');
+    return;
+  }
+  const novoData = await window.ARGON_XLSX.processarPlanilhas(arquivos, DATA.catalogo || {});
+  if (!novoData.pedidos.length) {
+    toast('Nenhum arquivo começando com <code>Pedido - Nº ...</code> foi encontrado nessa pasta.');
+    return;
+  }
+
+  DATA = novoData;
+  atualizarUIUsuario();
+  atualizarContadoresNav();
+  if (state.pagina === 'pedidos') renderPedidos();
+  else if (state.pagina === 'unidades') renderUnidades();
+
+  // Salva na nuvem (Supabase) para todos os outros usuários verem na hora!
+  try {
+    const res = await apiSalvarBaseNuvem(novoData);
+    if (res.ok) {
+      toast(`✔ <b>${novoData.pedidos.length} ${novoData.pedidos.length === 1 ? 'pedido atualizado' : 'pedidos atualizados'}</b>${nomePasta ? ` da pasta <b>${esc(nomePasta)}</b>` : ''} e publicado na nuvem para todos!`, 5500);
+    } else if (res.motivo === 'rpc_missing') {
+      toast(`✔ <b>${novoData.pedidos.length} pedido(s) carregado(s) na tela!</b> Falta apenas rodar o SQL rápido de ativação no Supabase para publicar para os outros usuários.`, 7500);
+    } else {
+      toast(`✔ <b>${novoData.pedidos.length} pedido(s) carregado(s) na tela!</b>`, 4500);
+    }
+  } catch (err) {
+    toast(`Pedidos carregados na tela, mas houve erro ao enviar para a nuvem: ${esc(err.message)}`, 6500);
+  }
 }
 
 async function apiCarregarUnidades() {
@@ -1226,21 +1384,49 @@ function bindEventos() {
     }
   });
 
-  // Recarregar painel
-  $('#btnRecarregar').addEventListener('click', () => {
+  // Botões "Atualizar Planilhas" (lê direto da pasta PEDIDOS INDUSTRIAS sem .bat!)
+  if ($('#btnAtualizarPlanilhas')) {
+    $('#btnAtualizarPlanilhas').addEventListener('click', () => executarAtualizacaoPlanilhas(false));
+  }
+  if ($('#btnTopAtualizar')) {
+    $('#btnTopAtualizar').addEventListener('click', () => executarAtualizacaoPlanilhas(false));
+  }
+  if ($('#btnTrocarPasta')) {
+    $('#btnTrocarPasta').addEventListener('click', () => executarAtualizacaoPlanilhas(true));
+  }
+  if ($('#inpPastaFallback')) {
+    $('#inpPastaFallback').addEventListener('change', async e => {
+      const files = [...(e.target.files || [])];
+      if (!files.length) return;
+      const btns = [$('#btnAtualizarPlanilhas'), $('#btnTopAtualizar')].filter(Boolean);
+      btns.forEach(b => { b.disabled = true; b.classList.add('loading'); });
+      try {
+        await finalizarImportacaoArquivos(files);
+      } catch (err) {
+        toast('Erro ao ler planilhas: ' + esc(err.message || err));
+      } finally {
+        btns.forEach(b => { b.disabled = false; b.classList.remove('loading'); });
+      }
+    });
+  }
+
+  // Sincronizar da Nuvem (busca a versão mais recente do Supabase sem precisar dar F5)
+  $('#btnRecarregar').addEventListener('click', async () => {
     const btn = $('#btnRecarregar');
-    btn.classList.add('loading');
-    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-      fetch('/api/atualizar')
-        .then(r => r.json())
-        .then(res => {
-          if (res.ok) location.reload();
-          else toast('Erro ao atualizar: ' + esc(res.log || ''));
-        })
-        .catch(() => location.reload())
-        .finally(() => btn.classList.remove('loading'));
-    } else {
-      location.reload();
+    btn.disabled = true;
+    try {
+      await apiCarregarBaseNuvem();
+      await apiCarregarUnidades();
+      atualizarUIUsuario();
+      atualizarContadoresNav();
+      if (state.pagina === 'pedidos') renderPedidos();
+      else if (state.pagina === 'unidades') renderUnidades();
+      else if (state.pagina === 'usuarios') renderUsuarios();
+      toast(`✔ Sincronizado com a nuvem! Base de <b>${esc(DATA.geradoEm || '—')}</b>.`);
+    } catch (err) {
+      toast('Erro ao sincronizar: ' + esc(err.message || err));
+    } finally {
+      btn.disabled = false;
     }
   });
 
